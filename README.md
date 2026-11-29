@@ -92,6 +92,16 @@ This launcher is a native Linux application, but WSE2 itself is a Windows applic
 
 Releases are built automatically via **GitHub Actions** when a version tag is pushed. Binaries for Linux, Windows, and macOS are published to GitHub Releases automatically.
 
+To start a release, update the version in `package.json` and `package-lock.json`, commit the changes on `main`, and push the commit. Then create and push a matching, unused tag (replace `v1.2.3` with the actual version):
+
+```powershell
+git push origin main
+git tag -a v1.2.3 -m "Release v1.2.3"
+git push origin v1.2.3
+```
+
+The tag points to the current commit; pushing it triggers the build and release workflow.
+
 To build locally:
 ```bash
 npm install
@@ -269,6 +279,16 @@ Bu yerel bir Linux uygulamasıdır, ancak WSE2 bir Windows uygulamasıdır.
 
 Sürümler bir versiyon etiketi (`v*`) push edildiğinde **GitHub Actions** aracılığıyla otomatik oluşturulur. Linux, Windows ve macOS çıktıları GitHub Releases'e otomatik yüklenir.
 
+Sürüm yayınlamak için önce `package.json` ve `package-lock.json` sürümünü güncelleyin, değişiklikleri `main` üzerinde commit'leyin ve gönderin. Ardından aynı sürüme ait, daha önce kullanılmamış bir tag oluşturup gönderin (`v1.2.3` yerine gerçek sürümü yazın):
+
+```powershell
+git push origin main
+git tag -a v1.2.3 -m "Release v1.2.3"
+git push origin v1.2.3
+```
+
+Tag, o anda seçili commit'i gösterir; tag gönderilince derleme ve yayınlama iş akışı başlar.
+
 ```bash
 npm install
 npm run dist:win    # Windows
@@ -433,6 +453,16 @@ mb_warband_wse2_dedicated_campaign_x64.exe --config-path server_config.ini --mod
 ### Сборка
 
 Релизы собираются автоматически через **GitHub Actions** при пуше тега версии (`v*`). Бинарники для Linux, Windows и macOS публикуются в GitHub Releases.
+
+Для релиза обновите версию в `package.json` и `package-lock.json`, создайте коммит в `main` и отправьте его. Затем создайте и отправьте соответствующий неиспользованный тег (замените `v1.2.3` фактической версией):
+
+```powershell
+git push origin main
+git tag -a v1.2.3 -m "Release v1.2.3"
+git push origin v1.2.3
+```
+
+Тег указывает на текущий коммит; его отправка запускает сборку и публикацию.
 
 ```bash
 npm install
