@@ -458,7 +458,7 @@ test('Windows IPC launches client x86/x64 and an encoded server console, persist
     const script = Buffer.from(server.args.at(-1), 'base64').toString('utf16le');
     const payload = JSON.parse(Buffer.from(/FromBase64String\('([A-Za-z0-9+/=]+)'\)/.exec(script)[1], 'base64').toString('utf8'));
     assert.equal(payload.exePath, settings.exePath);
-    assert.equal(payload.arguments.includes(multiplayer.quoteWindowsArgument(settings.commandFile)), true);
+    assert.equal(payload.commandLine.includes(multiplayer.quoteWindowsArgument(settings.commandFile)), true);
     assert.equal(script.includes(settings.exePath), false);
     assert.equal(server.options.windowsHide, true);
     assert.equal(server.options.timeout, 15000);
@@ -470,6 +470,49 @@ test('Windows IPC launches client x86/x64 and an encoded server console, persist
     assert.equal((await handlers.get('get-multiplayer-settings')()).settings.connection.port, 7240);
     assert.equal((await handlers.get('save-multiplayer-settings')(null, { connection: { host: 'bad:host', port: 7240 } })).error,
         'ui.multiplayer.errors.invalid_address');
+});
+
+test('Windows server console preserves the exact raw command line without trailing spaces', {
+    skip: process.platform !== 'win32',
+    timeout: 30000,
+}, async t => {
+    const { execFileSync } = require('node:child_process');
+    const { root } = await fixture(t);
+    const cwd = path.join(root, 'server folder');
+    fs.mkdirSync(cwd);
+    const sourcePath = path.join(cwd, 'capture.cs');
+    const exePath = path.join(cwd, 'capture server.exe');
+    const outputPath = path.join(cwd, 'command.txt');
+    fs.writeFileSync(sourcePath, `
+using System;
+using System.IO;
+class Capture {
+    static void Main() {
+        File.WriteAllText("command.txt", Environment.CommandLine);
+    }
+}`);
+    const compiler = path.join(process.env.WINDIR, 'Microsoft.NET', 'Framework64', 'v4.0.30319', 'csc.exe');
+    execFileSync(compiler, ['/nologo', '/target:exe', `/out:${exePath}`, sourcePath], { windowsHide: true });
+
+    for (const args of [
+        ['--module', 'Settler', 'Warbands'],
+        ['--config-path', path.join(cwd, 'server config.ini'), '-r', path.join(cwd, 'server commands.txt'),
+            '--module', 'Settler', 'Warbands'],
+    ]) {
+        if (fs.existsSync(outputPath)) fs.unlinkSync(outputPath);
+        execFileSync('powershell.exe', multiplayer.windowsConsoleArgs({ exePath, cwd }, args), {
+            cwd, windowsHide: true, timeout: 15000,
+        });
+        for (let i = 0; i < 50 && !fs.existsSync(outputPath); i++) {
+            await new Promise(resolve => setTimeout(resolve, 100));
+        }
+        assert.ok(fs.existsSync(outputPath), 'server did not start in its configured working directory');
+        const commandLine = fs.readFileSync(outputPath, 'utf8').replace(/^\uFEFF/, '');
+        assert.equal(commandLine, [exePath, ...args].map(multiplayer.quoteWindowsArgument).join(' '));
+    }
+    assert.throws(() => execFileSync('powershell.exe',
+        multiplayer.windowsConsoleArgs({ exePath: path.join(cwd, 'missing.exe'), cwd }, ['--module', 'Native']),
+        { cwd, windowsHide: true, timeout: 15000, stdio: 'pipe' }));
 });
 
 test('spawn errors are failures rather than success-shaped results', async t => {
@@ -520,8 +563,8 @@ test('campaign x86/x64 launches without -r and still accepts a chosen command fi
         const script = Buffer.from(launches.at(-1).args.at(-1), 'base64').toString('utf16le');
         const payload = JSON.parse(Buffer.from(/FromBase64String\('([A-Za-z0-9+/=]+)'\)/.exec(script)[1], 'base64').toString('utf8'));
         assert.equal(payload.exePath, campaign.exePath);
-        assert.equal(payload.arguments.includes('-r '), false);
-        assert.equal(payload.arguments.includes('--module Native Expansion'), true);
+        assert.equal(payload.commandLine.includes('-r '), false);
+        assert.equal(payload.commandLine.includes('--module Native Expansion'), true);
         const validated = await multiplayer.dedicatedSettings({ ...campaign, commandFile: settings.commandFile }, 'Native Expansion');
         assert.equal(multiplayer.dedicatedArgs(validated, 'Native Expansion').includes('-r'), true);
     }

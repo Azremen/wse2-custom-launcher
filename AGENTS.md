@@ -80,7 +80,8 @@ npm run generate:manifests
   Preserve additional INI settings and keep password controls masked. Saving
   rewrites INI formatting; do not claim comments are retained.
 - Dedicated servers must run in a separate console and outlive the launcher.
-  Windows uses an encoded, data-only PowerShell `Start-Process` bootstrap;
+  Windows uses an encoded, data-only PowerShell `CreateProcess` bootstrap without
+  appending whitespace to the raw command line;
   Linux uses Wine console tools and a terminal. Process creation is not proof of
   server readiness.
 - Join passwords must remain session-only and redacted in logs. Persist only

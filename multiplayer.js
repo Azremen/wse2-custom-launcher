@@ -116,10 +116,52 @@ function quoteWindowsArgument(value) {
 function windowsConsoleArgs(settings, args) {
     const data = Buffer.from(JSON.stringify({
         exePath: settings.exePath, cwd: settings.cwd,
-        arguments: args.map(quoteWindowsArgument).join(' '),
+        commandLine: [settings.exePath, ...args].map(quoteWindowsArgument).join(' '),
     }), 'utf8').toString('base64');
+    // Start-Process appends a space, which WSE2 can treat as part of the module name.
     // Only encoded data is interpolated; paths and arguments never become script.
-    const script = `$ErrorActionPreference='Stop'; $launch=[Text.Encoding]::UTF8.GetString([Convert]::FromBase64String('${data}')) | ConvertFrom-Json; Start-Process -FilePath $launch.exePath -WorkingDirectory $launch.cwd -ArgumentList $launch.arguments -ErrorAction Stop`;
+    const script = `
+$ErrorActionPreference='Stop'
+$launch=[Text.Encoding]::UTF8.GetString([Convert]::FromBase64String('${data}')) | ConvertFrom-Json
+Add-Type -TypeDefinition @'
+using System;
+using System.ComponentModel;
+using System.Runtime.InteropServices;
+using System.Text;
+public static class ServerConsole {
+    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+    struct StartupInfo {
+        public int cb;
+        public string reserved, desktop, title;
+        public int x, y, xSize, ySize, xChars, yChars, fillAttribute, flags;
+        public short showWindow, reserved2;
+        public IntPtr reservedPtr, stdInput, stdOutput, stdError;
+    }
+    [StructLayout(LayoutKind.Sequential)]
+    struct ProcessInfo {
+        public IntPtr process, thread;
+        public int processId, threadId;
+    }
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    static extern bool CreateProcess(string application, StringBuilder commandLine, IntPtr processAttributes,
+        IntPtr threadAttributes, bool inheritHandles, uint creationFlags, IntPtr environment,
+        string currentDirectory, ref StartupInfo startup, out ProcessInfo process);
+    [DllImport("kernel32.dll")]
+    static extern bool CloseHandle(IntPtr handle);
+    public static void Start(string exe, string commandLine, string cwd) {
+        var startup = new StartupInfo();
+        startup.cb = Marshal.SizeOf(typeof(StartupInfo));
+        ProcessInfo process;
+        if (!CreateProcess(exe, new StringBuilder(commandLine), IntPtr.Zero, IntPtr.Zero, false,
+            0x10, IntPtr.Zero, cwd, ref startup, out process))
+            throw new Win32Exception(Marshal.GetLastWin32Error());
+        CloseHandle(process.thread);
+        CloseHandle(process.process);
+    }
+}
+'@
+[ServerConsole]::Start($launch.exePath, $launch.commandLine, $launch.cwd)
+`;
     return ['-NoProfile', '-NonInteractive', '-EncodedCommand', Buffer.from(script, 'utf16le').toString('base64')];
 }
 

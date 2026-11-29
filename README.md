@@ -55,7 +55,7 @@ mb_warband_wse2_dedicated.exe --config-path server_config.ini -r Native.txt --mo
 mb_warband_wse2_dedicated_campaign_x64.exe --config-path server_config.ini --module NativeCoop
 ```
 
-- Enter extra server arguments **one per line**, without surrounding quotes. Reserved module/config/command-file switches cannot be overridden. Arguments are not interpreted as shell commands; Windows uses a fixed, encoded PowerShell `Start-Process` bootstrap to open the server console.
+- Enter extra server arguments **one per line**, without surrounding quotes. Reserved module/config/command-file switches cannot be overridden. Arguments are not interpreted as shell commands; Windows uses a fixed, encoded PowerShell bootstrap and Windows process creation to open a separate server console without adding trailing spaces to the command line.
 - Server port, join/admin passwords and game rules belong in the `-r` command file. No server downloads, firewall changes, readiness checks or stop/RCON controls are provided.
 - A separate server console stays open after the launcher closes. Check that console for startup errors; “process started” does not guarantee that the server is ready. Stop the server through its console.
 - On Linux, configure Wine and its prefix in Settings. Install `wineconsole` and `winepath` alongside that Wine executable, plus `xterm` or an `x-terminal-emulator` supporting `-e command args`.
@@ -233,7 +233,7 @@ mb_warband_wse2_dedicated.exe --config-path server_config.ini -r Native.txt --mo
 mb_warband_wse2_dedicated_campaign_x64.exe --config-path server_config.ini --module NativeCoop
 ```
 
-- Ek argümanları **her satıra bir argüman**, dış tırnak olmadan girin. Mod/config/komut dosyası anahtarları değiştirilemez. Argümanlar shell komutu olarak yorumlanmaz; Windows'ta ayrı konsol için sabit, kodlanmış bir PowerShell `Start-Process` başlatıcısı kullanılır.
+- Ek argümanları **her satıra bir argüman**, dış tırnak olmadan girin. Mod/config/komut dosyası anahtarları değiştirilemez. Argümanlar shell komutu olarak yorumlanmaz; Windows'ta ayrı konsol, komut satırının sonuna boşluk eklemeyen sabit, kodlanmış bir PowerShell ve Windows süreç başlatıcısıyla açılır.
 - Port, giriş/admin parolaları ve oyun kuralları `-r` komut dosyasından ayarlanır. Sunucu indirme, firewall değişikliği, hazır olma kontrolü veya durdurma/RCON paneli yoktur.
 - Sunucu ayrı konsolda, launcher kapandıktan sonra da çalışır. Başlatma hatalarını konsoldan kontrol edin; süreç oluşturulması sunucunun hazır olduğu anlamına gelmez. Sunucuyu kendi konsolundan kapatın.
 - Linux'ta Ayarlar'dan Wine ve prefix'i seçin. Wine exe'si yanında `wineconsole` ve `winepath`, ayrıca `xterm` veya `-e command args` destekleyen `x-terminal-emulator` gereklidir.
@@ -398,7 +398,7 @@ mb_warband_wse2_dedicated.exe --config-path server_config.ini -r Native.txt --mo
 mb_warband_wse2_dedicated_campaign_x64.exe --config-path server_config.ini --module NativeCoop
 ```
 
-- Вводите дополнительные аргументы **по одному на строку**, без внешних кавычек. Переопределять модуль, конфигурацию и файл команд нельзя. Аргументы не исполняются как shell-команды; Windows открывает консоль через фиксированный кодированный вызов PowerShell `Start-Process`.
+- Вводите дополнительные аргументы **по одному на строку**, без внешних кавычек. Переопределять модуль, конфигурацию и файл команд нельзя. Аргументы не исполняются как shell-команды; Windows открывает отдельную консоль через фиксированный кодированный сценарий PowerShell и создание процесса без добавления пробела в конце командной строки.
 - Порт, пароли входа/администратора и правила игры задаются в файле `-r`. Загрузка сервера, настройка firewall, проверка готовности и панель остановки/RCON не предусмотрены.
 - Сервер работает в отдельной консоли после закрытия лаунчера. Проверяйте ошибки в консоли: запуск процесса не означает готовность сервера. Останавливайте сервер через его консоль.
 - В Linux настройте Wine и prefix. Рядом с Wine нужны `wineconsole` и `winepath`, а также `xterm` или `x-terminal-emulator` с поддержкой `-e command args`.
